@@ -276,9 +276,36 @@
    "sp": "https://open.spotify.com/album/7yOsos0BoZnpm0HrcXMiPt",
    "am": "https://music.amazon.ca/artists/B0GFKVNXMG",
    "lead": "i-came-to-say-thank-you-jesus"
+  },
+  {
+   "id": "6849390516",
+   "name": "Jesus, How I Love You",
+   "slug": "jesus-how-i-love-you",
+   "count": 1,
+   "date": "2026-12-24",
+   "kind": "single",
+   "genre": "Christmas gospel",
+   "cover": "img/cv/jesus-how-i-love-you.jpg",
+   "apple": "https://music.apple.com/us/album/jesus-how-i-love-you/6849390516?i=6849390517",
+   "yt": "https://www.youtube.com/watch?v=855S5bS0N4A",
+   "sp": "https://open.spotify.com/album/4X1wz5uZGS2ek74bHIVooo",
+   "am": "",
+   "lead": "jesus-how-i-love-you"
   }
  ],
  "songs": [
+  {
+   "slug": "jesus-how-i-love-you",
+   "name": "Jesus, How I Love You",
+   "audio": "jesus-how-i-love-you",
+   "release": "6849390516",
+   "no": 1,
+   "cover": "img/cv/jesus-how-i-love-you.jpg",
+   "apple": "https://music.apple.com/us/album/jesus-how-i-love-you/6849390516?i=6849390517",
+   "yt": "https://www.youtube.com/watch?v=855S5bS0N4A",
+   "sp": "https://open.spotify.com/album/4X1wz5uZGS2ek74bHIVooo",
+   "am": ""
+  },
   {
    "slug": "i-came-to-say-thank-you-jesus",
    "name": "I Came to Say Thank You Jesus",

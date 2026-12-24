@@ -11,7 +11,7 @@ IC = json.load(open('data/icons.json'))
 REL = {r['id']: r for r in cat['releases']}
 SONGS = cat['songs']
 e = html.escape
-V = "62"  # bump to refresh cached css/js
+V = "63"  # bump to refresh cached css/js
 
 SITE = 'https://www.funkieteemusic.com/'
 YT = 'https://www.youtube.com/@Funkieteemusic'
@@ -33,10 +33,11 @@ def ext(href, label, cls=''):
 
 
 def four(y, s, a, m, cls='plats', amazon='Amazon'):
-    return f'<span class="{cls}">' + ext(y, 'YouTube') + ext(s, 'Spotify') + ext(a, 'Apple Music') + ext(m, amazon) + '</span>'
+    links = [(y, 'YouTube'), (s, 'Spotify'), (a, 'Apple Music'), (m, amazon)]
+    return f'<span class="{cls}">' + ''.join(ext(h, l) for h, l in links if h) + '</span>'
 
 
-def head(title, desc, path, og_title):
+def head(title, desc, path, og_title, og_img='img/share.jpg', og_wh=(1200, 630), extra_ld=None):
     url = SITE + path
     ld = {"@context": "https://schema.org", "@type": "MusicGroup", "name": "Funkie Tee", "url": SITE,
           "image": SITE + "img/hero-wide.jpg",
@@ -56,12 +57,13 @@ def head(title, desc, path, og_title):
 <meta property="og:title" content="{e(og_title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE}img/share.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image" content="{SITE}{og_img}">
+<meta property="og:image:width" content="{og_wh[0]}">
+<meta property="og:image:height" content="{og_wh[1]}">
+<meta name="twitter:image" content="{SITE}{og_img}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0C1544">
-<script type="application/ld+json">{json.dumps(ld)}</script>
+<script type="application/ld+json">{json.dumps(ld)}</script>{('<script type="application/ld+json">' + json.dumps(extra_ld) + '</script>') if extra_ld else ''}
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -77,7 +79,9 @@ def head(title, desc, path, og_title):
 def header(page):
     home = '' if page == 'home' else 'index.html'
     cur = lambda p: ' aria-current="page"' if p == page else ''
-    return f'''<header class="site-head" id="site-head">
+    listen = '#latest' if page in ('home', 'music') else 'index.html#latest'
+    return f'''<div class="xbar" role="region" aria-label="New release"><span>🎄 NEW CHRISTMAS SINGLE: <em>Jesus, How I Love You</em> — OUT NOW!</span><a href="{listen}">Listen Now</a></div>
+<header class="site-head" id="site-head">
   <div class="wrap">
     <a class="brand" href="{home or '#top'}"><img src="img/emblem-sm.png" alt="" width="44" height="44"><span class="bname">Funkie <em>Tee</em></span></a>
     <button class="menu-btn" type="button" id="menu-btn" aria-expanded="false" aria-controls="navlinks">Menu</button>
@@ -110,7 +114,7 @@ def footer():
 
 <div class="player" id="player" hidden>
   <img class="cv" id="p-cover" src="img/cv/god-did-it.jpg" alt="" width="52" height="52">
-  <div class="info"><div class="ttl" id="p-title">God Did It</div><div class="sub">30-second preview<a id="p-yt" href="{e(SONGS[0]['yt'])}" target="_blank" rel="noopener">YouTube</a><a id="p-sp" href="{e(SONGS[0]['sp'])}" target="_blank" rel="noopener">Spotify</a><a id="p-ap" href="{e(SONGS[0]['apple'])}" target="_blank" rel="noopener">Apple Music</a><a id="p-am" href="{e(SONGS[0]['am'])}" target="_blank" rel="noopener">Amazon</a></div></div>
+  <div class="info"><div class="ttl" id="p-title">God Did It</div><div class="sub">30-second preview<a id="p-yt" href="{e(SONGS[0]['yt'])}" target="_blank" rel="noopener">YouTube</a><a id="p-sp" href="{e(SONGS[0]['sp'])}" target="_blank" rel="noopener">Spotify</a><a id="p-ap" href="{e(SONGS[0]['apple'])}" target="_blank" rel="noopener">Apple Music</a><a id="p-am" href="{e(SONGS[0]['am'] or AM)}" target="_blank" rel="noopener"{'' if SONGS[0]['am'] else ' hidden'}>Amazon</a></div></div>
   <div class="ctl">
     <button class="skip" type="button" id="p-prev" aria-label="Previous song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
     <button class="pp" type="button" id="p-pp" aria-label="Play or pause">{PP}</button>
@@ -136,7 +140,7 @@ def release(name):
 
 GDI = song('god-did-it')
 IHE = song('i-have-escaped')
-LEAD = song('i-came-to-say-thank-you-jesus')
+LEAD = song('jesus-how-i-love-you')
 KIDS = sorted([r for r in cat['releases'] if r['kind'] == 'kids'], key=lambda r: r['name'])
 
 
@@ -162,19 +166,55 @@ NEXT = {'title': "I'm Taking It Back", 'cover': 'img/cv/im-taking-it-back.jpg', 
 
 
 def upcoming():
-    return f'''<section class="next" id="next">
+    return ''
+
+
+def xmas_hero():
+    dots = ''.join(f'<i style="--x:{x}%;--y:{y}%;--d:{d}s;--s:{sz}px"></i>' for x, y, d, sz in
+                   [(6, 18, 0, 5), (14, 66, 2.2, 4), (23, 34, 4.1, 6), (31, 82, 1.3, 4), (39, 12, 3.4, 5), (47, 58, 5.2, 4),
+                    (55, 26, 0.8, 6), (63, 74, 2.9, 4), (72, 14, 4.6, 5), (81, 48, 1.7, 4), (89, 80, 3.8, 6), (95, 30, 5.6, 4)])
+    return f'''<section class="xmas" id="christmas">
+  <div class="xmas-light" aria-hidden="true"></div>
+  <div class="xmas-dots" aria-hidden="true">{dots}</div>
   <div class="wrap">
-    <a class="cover flyer" href="{LEAD['yt']}" target="_blank" rel="noopener" aria-label="Watch I Came to Say Thank You Jesus on YouTube"><img src="img/flyer-thank-you-jesus-2.jpg" alt="Flyer: Happy Thanksgiving, family. My new song, I Came to Say Thank You Jesus, is out now. A heart full of gratitude." width="1024" height="1536"></a>
     <div class="stack">
-      <span class="eyebrow">Happy Thanksgiving, family</span>
-      <h2>A heart full of gratitude</h2>
-      <p class="pitch">My new song, I Came to Say Thank You Jesus, is out now.</p>
+      <span class="eyebrow">A special Christmas release</span>
+      <h2>Jesus, How I Love You</h2>
+      <p class="artist">Funkie Tee</p>
+      <p class="pitch">A joyful celebration of Jesus, the greatest gift of Christmas.</p>
+      <p class="status"><span>Out now</span> Streaming everywhere</p>
       <div class="row">
-        <button class="btn btn-gold" type="button" data-play="i-came-to-say-thank-you-jesus">{PLAY}Listen now</button>
-        {ext(YT_SUB, 'Subscribe on YouTube', 'btn btn-line')}
+        <a class="btn btn-gold" href="#latest">{PLAY}Listen Now</a>
+        <a class="btn btn-line" href="music.html">Explore My Music</a>
       </div>
     </div>
-    {also()}
+    <figure class="flyer"><img src="img/flyer-jesus-how-i-love-you.jpg" alt="Christmas flyer: A special Christmas release from Funkie Tee, Jesus, How I Love You. Celebrating the One who makes Christmas meaningful. Out now. Funkie Tee stands in a champagne pearl gown beside a Christmas tree." width="1123" height="2000" fetchpriority="high"></figure>
+  </div>
+</section>
+'''
+
+
+def featured(lazy=True):
+    lz = ' loading="lazy"' if lazy else ''
+    plats = ''.join(f'<a class="plat" href="{e(h)}" target="_blank" rel="noopener">{IC[k]}<span>{l}</span></a>'
+                    for k, l, h in (('yt', 'YouTube', LEAD['yt']), ('sp', 'Spotify', LEAD['sp']), ('ap', 'Apple Music', LEAD['apple']), ('am', 'Amazon Music', LEAD['am'])) if h)
+    return f'''<section class="on-ivory" id="latest">
+  <div class="wrap feature">
+    <div class="art"><img src="img/cv/jesus-how-i-love-you.jpg" alt="Jesus, How I Love You cover art: a golden cross draped in royal blue above a manger and Christmas gifts" width="900" height="900"{lz}></div>
+    <div class="stack">
+      <span class="eyebrow">New Christmas single</span>
+      <h2>Jesus, How I Love You</h2>
+      <p class="byline">Funkie Tee</p>
+      <p class="pitch">Celebrate the true meaning of Christmas with Jesus, How I Love You — a joyful expression of love, gratitude and worship to Jesus Christ.</p>
+      <div class="plats-row">{plats}</div>
+      <button class="playlink" type="button" data-play="jesus-how-i-love-you" aria-label="Play a 30-second preview of Jesus, How I Love You"><i>{PLAY}</i>Play a 30-second preview</button>
+    </div>
+  </div>
+  <div class="wrap featplayer">
+    <button class="video" type="button" data-yt="855S5bS0N4A" data-title="Jesus, How I Love You by Funkie Tee" aria-label="Play Jesus, How I Love You on YouTube">
+      <img src="img/video-jesus-how-i-love-you.jpg" alt="" width="1280" height="720" loading="lazy">
+      <span class="shade"><span class="disc">{PLAY}</span><span class="lbl">Play the full song</span></span>
+    </button>
   </div>
 </section>
 '''
@@ -225,12 +265,18 @@ def picks():
     return '\n'.join(out)
 
 
-home = head('Funkie Tee | Contemporary Gospel Music',
-            'Contemporary gospel music by Funkie Tee — songs of faith, testimony, worship and hope, plus Scripture music for children, families and choirs.',
-            '', 'Funkie Tee | Contemporary Gospel Music') + header('home') + f'''
+REC = {"@context": "https://schema.org", "@type": "MusicRecording", "name": "Jesus, How I Love You",
+       "byArtist": {"@type": "MusicGroup", "name": "Funkie Tee", "url": SITE}, "genre": "Christmas gospel",
+       "datePublished": "2026-12-24", "image": SITE + "img/share-jesus-how-i-love-you.jpg", "url": SITE + "#latest",
+       "sameAs": [LEAD['yt'], LEAD['sp'], LEAD['apple']]}
+home = head('Jesus, How I Love You | New Christmas Gospel Single | Funkie Tee Music',
+            'Celebrate Christmas with Jesus, How I Love You, the new Christmas gospel single by Funkie Tee. Available now on streaming platforms.',
+            '', 'Jesus, How I Love You | New Christmas Gospel Single | Funkie Tee Music',
+            og_img='img/share-jesus-how-i-love-you.jpg', og_wh=(1200, 1200), extra_ld=REC) + header('home') + f'''
 <main id="main">
+{xmas_hero()}
 <section class="hero hero-wide" id="top" style="padding-block:0">
-  <picture class="hero-bg"><source media="(max-width:820px)" srcset="img/hero-tall.jpg?v=3"><img src="img/hero-wide.jpg?v=2" alt="Funkie Tee in a gold beaded gown beside a window over a city at dusk" width="2000" height="1125" fetchpriority="high"></picture>
+  <picture class="hero-bg"><source media="(max-width:820px)" srcset="img/hero-tall.jpg?v=3"><img src="img/hero-wide.jpg?v=2" alt="Funkie Tee in a gold beaded gown beside a window over a city at dusk" width="2000" height="1125"></picture>
   <div class="hero-light" aria-hidden="true"><i class="gold"></i><i class="teal"></i></div>
   <div class="wrap">
     <div class="hero-copy">
@@ -243,29 +289,13 @@ home = head('Funkie Tee | Contemporary Gospel Music',
         <a class="btn btn-gold" href="music.html">Listen now</a>
         <a class="btn btn-line" href="#about">Discover Funkie Tee</a>
       </div>
-      <button class="nowpill" type="button" data-play="i-came-to-say-thank-you-jesus"><span class="np-tag">Out now</span><span class="np-title">I Came to Say Thank You Jesus</span><span class="np-play">{PLAY}Play</span></button>
+      <button class="nowpill" type="button" data-play="jesus-how-i-love-you"><span class="np-tag">Out now</span><span class="np-title">Jesus, How I Love You</span><span class="np-play">{PLAY}Play</span></button>
     </div>
   </div>
 </section>
 
 {upcoming()}
-<section class="on-ivory" id="latest">
-  <div class="wrap feature">
-    <div class="art"><img src="img/cv/i-came-to-say-thank-you-jesus.jpg" alt="I Came to Say Thank You Jesus cover art: a golden harvest wreath of wheat and olive on royal blue" width="900" height="900" loading="lazy"></div>
-    <div class="stack">
-      <span class="eyebrow">Out now · Single</span>
-      <h2>I Came to Say Thank You Jesus</h2>
-      <p class="pitch">No request this time. Just thanks. A song of gratitude for everything He has already done.</p>
-      <blockquote>“Enter into his gates with thanksgiving, and into his courts with praise.”<cite>— Psalm 100:4</cite></blockquote>
-      <div class="row">
-        <button class="btn btn-ink" type="button" data-play="i-came-to-say-thank-you-jesus">{PLAY}Listen now</button>
-        {ext(LEAD['yt'], 'Watch on YouTube', 'btn btn-line')}
-      </div>
-      <p class="also"><span>Full song</span>{ext(LEAD['yt'], 'YouTube')}{ext(LEAD['sp'], 'Spotify')}{ext(LEAD['apple'], 'Apple Music')}{ext(LEAD['am'], 'Amazon Music')}</p>
-    </div>
-  </div>
-</section>
-
+{featured(True)}
 <section class="on-indigo" id="music">
   <div class="wrap">
     <div class="head">
@@ -360,7 +390,7 @@ home = head('Funkie Tee | Contemporary Gospel Music',
 
 # ------------------------------------------------------------------ MUSIC PAGE
 def rel_card(r):
-    kind = 'Single' if r['kind'] == 'single' else f"Album · {r['count']} songs"
+    kind = (f"Single · {r['genre']}" if r.get('genre') else 'Single') if r['kind'] == 'single' else f"Album · {r['count']} songs"
     lead = song(r['lead'])
     return f'''      <article class="rel">
         <button class="cover" type="button" data-play="{r['lead']}" aria-label="Play a preview of {e(lead['name'])}"><img src="{r['cover']}" alt="{e(r['name'])} cover" width="900" height="900" loading="lazy"><span class="go">{PLAY}</span></button>
@@ -379,8 +409,8 @@ singles.sort(key=lambda r: r['date'], reverse=True)
 def rows():
     out = []
     for s in SONGS:
-        new = ' <span class="newtag">New</span>' if s['slug'] in ('i-came-to-say-thank-you-jesus', 'im-taking-it-back') else ''
-        out.append(f'''      <li data-song="{s['slug']}"><button class="pl" type="button" aria-label="Play a preview of {e(s['name'])}">{PP}</button><span class="body"><span class="t">{e(s['name'])}{new}</span>{four(s['yt'], s['sp'], s['apple'], s['am'])}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></li>''')
+        new = ' <span class="newtag">New</span>' if s['slug'] in ('jesus-how-i-love-you', 'i-came-to-say-thank-you-jesus') else ''
+        out.append(f'''      <li data-song="{s['slug']}"><button class="pl" type="button" aria-label="Play a preview of {e(s['name'])}">{PP}</button><span class="body"><span class="t">{e(s['name'])}{new}</span>{'<span class="genre">Christmas gospel</span>' if s['slug'] == 'jesus-how-i-love-you' else ''}{four(s['yt'], s['sp'], s['apple'], s['am'])}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></li>''')
     return '\n'.join(out)
 
 
@@ -392,7 +422,7 @@ music = head('Music | Funkie Tee',
   <div class="wrap">
     <span class="eyebrow">The catalogue</span>
     <h1>Music</h1>
-    <p class="lead">Two albums, fifteen singles and three albums of Scripture songs for children.</p>
+    <p class="lead">2 albums, 16 singles and 3 albums of Scripture songs for children.</p>
     <nav class="subnav" aria-label="On this page">
       <a href="#latest">Latest release</a><a href="#albums">Albums</a><a href="#singles">Singles</a><a href="#songs">All songs</a><a href="#kids">Kids</a>
     </nav>
@@ -400,21 +430,7 @@ music = head('Music | Funkie Tee',
 </section>
 
 {upcoming()}
-<section class="on-ivory" id="latest">
-  <div class="wrap feature">
-    <div class="art"><img src="img/cv/i-came-to-say-thank-you-jesus.jpg" alt="I Came to Say Thank You Jesus cover art: a golden harvest wreath of wheat and olive on royal blue" width="900" height="900"></div>
-    <div class="stack">
-      <span class="eyebrow">Latest release · Single</span>
-      <h2>I Came to Say Thank You Jesus</h2>
-      <p class="pitch">No request this time. Just thanks. A song of gratitude for everything He has already done.</p>
-      <div class="row">
-        <button class="btn btn-ink" type="button" data-play="i-came-to-say-thank-you-jesus">{PLAY}Listen now</button>
-        {ext(LEAD['yt'], 'Watch on YouTube', 'btn btn-line')}
-      </div>
-      <p class="also"><span>Full song</span>{ext(LEAD['yt'], 'YouTube')}{ext(LEAD['sp'], 'Spotify')}{ext(LEAD['apple'], 'Apple Music')}{ext(LEAD['am'], 'Amazon Music')}</p>
-    </div>
-  </div>
-</section>
+{featured(False)}
 
 <section class="on-ivory" id="albums" style="padding-top:0">
   <div class="wrap">
