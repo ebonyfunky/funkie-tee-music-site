@@ -110,3 +110,26 @@
     if(Date.now()>=new Date(n.dataset.release).getTime()){var e=document.getElementById('next-eyebrow'),b=document.getElementById('next-btn');if(e)e.textContent='Out now · New single';if(b){b.textContent='Listen now';var c=n.querySelector('.cover');if(c)c.setAttribute('aria-label','Listen to '+n.querySelector('h2').textContent)}}
   })();
 })();
+
+/* Clean addresses: in-page links scroll without leaving #section in the address bar */
+(function(){
+  function clean(){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} }
+  function go(id,smooth){
+    var el=document.getElementById(id); if(!el) return false;
+    var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({behavior:(smooth&&!calm)?'smooth':'auto',block:'start'});
+    return true;
+  }
+  document.addEventListener('click',function(ev){
+    var a=ev.target.closest&&ev.target.closest('a[href^="#"]'); if(!a) return;
+    var id=a.getAttribute('href').slice(1); if(!id) return;
+    if(go(id,true)){
+      ev.preventDefault();
+      if(id==='main'){ var m=document.getElementById('main'); if(m){ m.setAttribute('tabindex','-1'); m.focus({preventScroll:true}); } }
+    }
+  });
+  if(location.hash.length>1){
+    var id=decodeURIComponent(location.hash.slice(1));
+    window.addEventListener('load',function(){ setTimeout(function(){ go(id,false); clean(); },60); });
+  }
+})();
